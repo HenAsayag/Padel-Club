@@ -41,7 +41,6 @@ replace('for(const [original,material] of rearMaterials){const opacity=inMenu?or
 // Keep the night court grounded: no glowing rail across the close camera.
 replace('box(10,.025,.024,0,3,side*10,edge);','');
 replace("sky:'#101e35',floor:'#566384'", "sky:'#0b1922',floor:'#5b7945'");
-replace('const skyline=new THREE.MeshStandardMaterial', "for(const side of [-1,1])for(const z of [-14,14]){const x=side*8.8;cylinder(.13,.22,5.8,x,2.7,z,materials.wood,.06*side);for(let i=0;i<7;i++){const a=i*Math.PI*2/7;const leaf=new THREE.ConeGeometry(.42,3.6,5);leaf.rotateZ(Math.PI/2);batch(leaf,materials.leaves,x+Math.cos(a)*1.35,5.3,z+Math.sin(a)*1.35,0,-a,.14);}}const skyline=new THREE.MeshStandardMaterial");
 replace('const smooth=1-Math.exp(-dt*3.1)','const smooth=1-Math.exp(-dt*(inMenu?3.1:experience.calm?4.5:8))');
 replace('if(impactKick>0&&!game.paused&&!inMenu)','if(impactKick>0&&!game.paused&&!inMenu&&!experience.calm)');
 replace("game.lastHitter===1&&b.vy<0","game.lastHitter!==game.team(game.controlled)&&b.vy<0");
@@ -52,9 +51,10 @@ replace('width=device-width,initial-scale=1','width=device-width,initial-scale=1
 const characters=fs.readFileSync(path.join(root,'assets/characters/characters.json'),'utf8');
 replace('</head>','<style>'+fs.readFileSync(path.join(src,'clubhouse.css'),'utf8')+'</style></head>');
 replace('window.__padel={',fs.readFileSync(path.join(src,'clubhouse.js'),'utf8').replace('__CHARACTER_ASSETS__',characters)+'\nwindow.__padel={');
-replace('for(const i of game.activePlayers)animatePlayer(models[i],game.players[i],i,game.paused?0:dt);','for(const i of game.activePlayers){animatePlayer(models[i],game.players[i],i,game.paused?0:dt);animateClubCharacter(models[i],game.players[i],i,game.paused?0:dt);refineAthleteMotion(models[i],game.players[i],i,game.paused?0:dt);}updateLocker(dt);');
+replace('for(const i of game.activePlayers)animatePlayer(models[i],game.players[i],i,game.paused?0:dt);','for(const i of game.activePlayers){animatePlayer(models[i],game.players[i],i,game.paused?0:dt);animateClubCharacter(models[i],game.players[i],i,game.paused?0:dt);refineAthleteMotion(models[i],game.players[i],i,game.paused?0:dt);}updateClubAssets(dt);updateLocker(dt);');
 replace("document.querySelector('.experience-panel').appendChild($('cycle-looks'));","document.querySelector('[data-club-panel=locker]').appendChild($('cycle-looks'));");
 replace('window.__padel={',fs.readFileSync(path.join(src,'athletic-motion.js'),'utf8')+'\nwindow.__padel={');
+replace('window.__padel={',fs.readFileSync(path.join(src,'club-assets.js'),'utf8')+'\nwindow.__padel={');
 s=require('./patch-flow.cjs')(s);
 replace('<script>','<script>'+fs.readFileSync(path.join(src,'control-model.js'),'utf8')+'\n');
 for(const key of ['acceleration','run','max','shuffle','backpedal'])s=s.replaceAll('MOVEMENT.'+key,'window.PADEL_TUNING.movement.'+key);

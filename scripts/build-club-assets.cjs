@@ -1,0 +1,6 @@
+const fs=require('fs'),path=require('path');const root=path.resolve(__dirname,'..'),dest=path.join(root,'padel-android/app/src/main/assets');
+fs.mkdirSync(path.join(dest,'club'),{recursive:true});fs.cpSync(path.join(root,'assets/club'),path.join(dest,'club'),{recursive:true});fs.copyFileSync(path.join(root,'padel-android/src/asset-athlete.mjs'),path.join(dest,'club/athlete-runtime.mjs'));
+for(const file of ['loaders/GLTFLoader.js','loaders/RGBELoader.js','utils/SkeletonUtils.js','utils/BufferGeometryUtils.js']){const target=path.join(dest,'vendor',file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,fs.readFileSync(path.join(root,'node_modules/three/examples/jsm',file),'utf8').replaceAll("from 'three'","from '../../three.module.js'"));}
+console.log('Local club assets and matching Three.js loaders assembled');
+
+fs.cpSync(path.join(root,'motion'),path.join(dest,'motion'),{recursive:true,filter:p=>!p.endsWith('.cjs')});fs.copyFileSync(path.join(root,'motion/controller.html'),path.join(dest,'controller.html'));fs.copyFileSync(path.join(root,'node_modules/qrcode-generator/dist/qrcode.mjs'),path.join(dest,'motion/qrcode.mjs'));fs.copyFileSync(path.join(root,'motion/motion-config.js'),path.join(dest,'motion-config.js'));

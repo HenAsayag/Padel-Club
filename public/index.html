@@ -1210,12 +1210,12 @@ window.readSimpleInputs=readSimpleInputs;
 })();
 
 </script>
-<script src="./network-config.js"></script><script src="./peerjs.min.js"></script><script>
+<script src="./motion-config.js"></script><script src="./network-config.js"></script><script src="./peerjs.min.js"></script><script>
 (() => {
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   class MobileGame extends window.SimpleGame {
     constructor(event){super(event);this.networkMode='offline';this.networkRole='offline';this.remoteId=1;this.remoteInput={x:0,z:0,drive:false,lob:false};this.remoteInputAt=-100;this.localAction=0;this.localKind='drive';this.deviceInput={x:0,z:0,drive:false,lob:false};}
-    isHuman(id){return this.networkMode&&this.networkMode!=='offline'?id===0||id===this.remoteId:super.isHuman(id);}
+    isHuman(id){if(this.motionPlayers)return this.motionPlayers.includes(id);return this.networkMode&&this.networkMode!=='offline'?id===0||id===this.remoteId:super.isHuman(id);}
     button(id,kind,held=false){return super.button(id,kind,held);}
     keyboardAim(id=this.controlled){return super.keyboardAim(id);}
     tryHit(id){return super.tryHit(id);}
@@ -1609,8 +1609,8 @@ function showMessage(title,detail,seconds){$('message-title').textContent=title;
 function updateScore(){for(let i=0;i<2;i++){const id=i===0?'you':'ai';$('games-'+id).textContent=game.games[i];$('points-'+id).textContent=game.scoreText(i);$('serve-'+id).textContent=game.server===i?'● '+(game.pointNumber%2?'L':'R')+' / '+(game.serverPlayer<2?'1':'2'):'';}$('difficulty-label').textContent=difficulty.toUpperCase();$('your-team-name').textContent=game.format==='singles'?'YOU':game.coop?'PLAYERS 1 + 2':'YOUR TEAM';$('opponent-team-name').textContent=game.format==='singles'?'CLUB PRO':'CLUB PROS';}
 function resetTrail(){for(let i=0;i<trailCount;i++){trailArray[i*3]=game.ball.x;trailArray[i*3+1]=game.ball.y;trailArray[i*3+2]=game.ball.z;}trailGeometry.attributes.position.needsUpdate=true;}
 function startMatch(){resetMotionVisuals();keyboardActive=true;game.configure({format:setup.format==='singles'?'singles':'doubles',coop:setup.format==='coop',autoSwitch:setup.autoSwitch&&setup.format!=='coop',racket:setup.racket});cameraMode=experience.camera;previewing=false;updateRackets();audioStart();$('menu').style.display='none';$('result').style.display='none';$('pause').style.display='none';$('scoreboard').style.display='block';$('bottom').style.display='flex';$('status-pill').style.display='block';keys={};game.input.x=game.input.z=0;mouseActive=false;game.start(difficulty);for(const id of game.activePlayers)if(game.isHuman(id))game.setMovementMode(id,movementMode);clearLocalInputs();selectCamera(cameraMode);renderer.domElement.focus();accumulator=0;}
-function menu(){if(online?.active)online.leave();resetTouch();$('rematch').disabled=false;resetMotionVisuals();clearLocalInputs();game.mode='menu';game.paused=false;game.charging=false;keys={};$('pause').style.display='none';$('result').style.display='none';$('menu').style.display='flex';for(const id of ['scoreboard','bottom','status-pill','message','power'])$(id).style.display='none';}
-function pause(){if(online?.active){online.requestPause();return;}if(game.mode==='menu'||game.mode==='match')return;game.paused=!game.paused;clearLocalInputs();game.charging=false;game.charge=0;game.hitBuffer=0;keys={};game.input.x=game.input.z=0;$('pause').style.display=game.paused?'flex':'none';accumulator=0;}
+function menu(){if(motionTV)closeMotionRoom();if(online?.active)online.leave();resetTouch();$('rematch').disabled=false;resetMotionVisuals();clearLocalInputs();game.mode='menu';game.paused=false;game.charging=false;keys={};$('pause').style.display='none';$('result').style.display='none';$('menu').style.display='flex';for(const id of ['scoreboard','bottom','status-pill','message','power'])$(id).style.display='none';}
+function pause(){if(motionTV?.started){const p=[...motionTV.players.values()].find(p=>p.connected);if(p)motionTV.receive(p.token,{t:game.paused?'start':'pause',epoch:p.epoch});return;}if(online?.active){online.requestPause();return;}if(game.mode==='menu'||game.mode==='match')return;game.paused=!game.paused;clearLocalInputs();game.charging=false;game.charge=0;game.hitBuffer=0;keys={};game.input.x=game.input.z=0;$('pause').style.display=game.paused?'flex':'none';accumulator=0;}
 $('start').onclick=startMatch;$('resume').onclick=pause;$('pause-button').onclick=pause;$('quit').onclick=menu;$('rematch').onclick=startMatch;$('result-menu').onclick=menu;
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'SOUND OFF':'SOUND ON';if(!muted)audioStart();};
 document.querySelectorAll('.difficulty').forEach(button=>button.onclick=()=>{difficulty=button.dataset.level;document.querySelectorAll('.difficulty').forEach(b=>{b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button));});$('difficulty-help').textContent={easy:'A slower read. A wider margin. Make yourself at home.',normal:'A little pressure. Plenty of room to find your game.',hard:'Quick reactions. Precise angles. Bring your best.'}[difficulty];});
@@ -1716,7 +1716,7 @@ function buildEnvironment(key){const group=new THREE.Group();scene.add(group);ba
     for(const side of [-1,1])for(const z of [-16,-4,13,24]){const x=side*(11+random()*3);cylinder(.13,.24,5.8,x,2.7,z,materials.wood,.08*side);for(let i=0;i<7;i++){const a=i*Math.PI*2/7;const leaf=new THREE.ConeGeometry(.52,3.6,5);leaf.rotateZ(Math.PI/2);batch(leaf,materials.leaves,x+Math.cos(a)*1.4,5.3,z+Math.sin(a)*1.4,0,-a,.1);}}
     const sunDisk=new THREE.Mesh(new THREE.SphereGeometry(4,24,16),new THREE.MeshBasicMaterial({color:0xffd298}));sunDisk.position.set(-34,9,-70);group.add(sunDisk);
   }else{
-    for(const side of [-1,1])for(const z of [-14,14]){const x=side*8.8;cylinder(.13,.22,5.8,x,2.7,z,materials.wood,.06*side);for(let i=0;i<7;i++){const a=i*Math.PI*2/7;const leaf=new THREE.ConeGeometry(.42,3.6,5);leaf.rotateZ(Math.PI/2);batch(leaf,materials.leaves,x+Math.cos(a)*1.35,5.3,z+Math.sin(a)*1.35,0,-a,.14);}}const skyline=new THREE.MeshStandardMaterial({color:0x1c2b42,roughness:1});for(let x=-34;x<=34;x+=5){const h=3+random()*8;box(3,h,3,x,h/2,-30,skyline);}
+    const skyline=new THREE.MeshStandardMaterial({color:0x1c2b42,roughness:1});for(let x=-34;x<=34;x+=5){const h=3+random()*8;box(3,h,3,x,h/2,-30,skyline);}
     const edge=new THREE.MeshBasicMaterial({color:0x70b9dc});for(const side of [-1,1]){box(.024,.025,20,side*5,2,0,edge);for(const z of [-9,9]){cylinder(.07,.11,7.5,side*6.5,3.75,z,steel);box(1.1,.12,.35,side*6.5,7.5,z,steel);box(1,.035,.3,side*6.5,7.42,z,materials.light);}}
     const stars=new THREE.BufferGeometry(),dots=[];for(let i=0;i<180;i++)dots.push((random()-.5)*150,22+random()*45,(random()-.5)*150);stars.setAttribute('position',new THREE.Float32BufferAttribute(dots,3));group.add(new THREE.Points(stars,new THREE.PointsMaterial({color:0xdceaf5,size:.09,sizeAttenuation:true})));
   }
@@ -1774,13 +1774,13 @@ difficulty=setup.difficulty;document.querySelector('.difficulty[data-level="'+di
 
 function frame(now){
   requestAnimationFrame(frame);const dt=Math.min((now-lastFrame)/1000,.05);lastFrame=now;
-  readMobileInputs();online.tick(dt);updateMobileUI();
+  readMobileInputs();readOptionalGamepads();online.tick(dt);updateMobileUI();
   if(!game.paused){accumulator+=dt;while(accumulator>=1/120){game.step(1/120);accumulator-=1/120;}}
   const b=game.ball,p=game.players[game.controlled],inMenu=game.mode==='menu';
   if(inMenu){if(previewing&&viewAngle===1){desired.set(0,2.2,8.8);targetLook.set(0,1,-6);}else if(previewing&&viewAngle===2){desired.set(.01,27,.01);targetLook.set(0,0,0);}else{desired.set(17,15.5,22);targetLook.set(-1.2,.2,-1);}} 
   else updatePlayCamera(p,b,dt);
   for(const [wallSide,wallMaterials] of [[1,rearMaterials],[-1,farWallMaterials]])for(const [original,material] of wallMaterials){const opacity=inMenu?original.opacity:cameraMode===5?(camera.position.z*wallSide>9.3?0:original.opacity):(original===materials.glass?.025:original===materials.mesh?.065:.12);material.opacity+=(opacity-material.opacity)*(1-Math.exp(-dt*4));}const smooth=1-Math.exp(-dt*(inMenu?3.1:experience.calm?4.5:8));camera.position.lerp(desired,smooth);look.lerp(targetLook,smooth);camera.lookAt(look);
-  for(const i of game.activePlayers){animatePlayer(models[i],game.players[i],i,game.paused?0:dt);animateClubCharacter(models[i],game.players[i],i,game.paused?0:dt);refineAthleteMotion(models[i],game.players[i],i,game.paused?0:dt);}updateLocker(dt);updateClubExtras(dt,inMenu);updateMotionEffects(dt,inMenu);
+  for(const i of game.activePlayers){animatePlayer(models[i],game.players[i],i,game.paused?0:dt);animateClubCharacter(models[i],game.players[i],i,game.paused?0:dt);refineAthleteMotion(models[i],game.players[i],i,game.paused?0:dt);}updateClubAssets(dt);updateLocker(dt);updateClubExtras(dt,inMenu);updateMotionEffects(dt,inMenu);
   if(game.networkRole==='guest'&&game.mode==='rally')ballMesh.position.lerp(new THREE.Vector3(b.x,b.y,b.z),1-Math.exp(-dt*30));else ballMesh.position.set(b.x,b.y,b.z);if(!game.paused){ballMesh.rotation.x+=b.sx*dt;ballMesh.rotation.z+=b.sz*dt;}
   shadow.position.set(b.x,.018,b.z);const shadowSize=.07+Math.min(b.y,5)*.021;shadow.scale.set(shadowSize*1.4,shadowSize,1);shadow.material.opacity=.5-Math.min(b.y,6)*.04;
   playerRing.position.set(p.x,.02,p.z);playerRing.visible=!inMenu;
@@ -1871,7 +1871,7 @@ function renderEyeView(view,id){
   const joints=[limb.arm,limb.forearm,limb.hand],rotations=joints.map(j=>j.quaternion.clone());
   try{
     poseEyeRacket(view,model,id);
-    model.root.traverse(node=>{if(!node.isMesh)return;let parent=node;while(parent&&parent!==limb.arm)parent=parent.parent;if(!parent){hidden.push([node,node.visible]);node.visible=false;}});
+    model.root.traverse(node=>{if(!node.isMesh)return;let parent=node;while(parent&&parent!==limb.arm)parent=parent.parent;if(!parent){hidden.push([node,node.visible]);node.visible=false;}else if(model.clubAsset?.visible){hidden.push([node,node.visible]);node.visible=true;}});
     renderer.render(scene,view);
   }finally{
     for(const [node,visible]of hidden)node.visible=visible;
@@ -1996,6 +1996,47 @@ for(let i=0;i<18000;i++){const value=Math.floor(140+turfRandom()*110);turfContex
 const turfDetail=new THREE.CanvasTexture(turfCanvas);turfDetail.wrapS=turfDetail.wrapT=THREE.RepeatWrapping;turfDetail.anisotropy=4;turfDetail.colorSpace=THREE.SRGBColorSpace;
 materials.turf.map=turfDetail;materials.turf.bumpMap=turfDetail;materials.turf.bumpScale=.006;materials.turf.needsUpdate=true;
 scene.traverse(mesh=>{if(mesh.isMesh&&mesh.material===materials.turf){const positions=mesh.geometry.attributes.position,uv=new Float32Array(positions.count*2);for(let i=0;i<positions.count;i++){uv[i*2]=positions.getX(i)*1.5;uv[i*2+1]=positions.getZ(i)*1.5;}mesh.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));}});
+
+// Imported artwork is optional presentation. Loading failures never stop the match.
+const importedClub={state:'loading',error:'',athletes:[],update:null,environmentKey:null,environmentRequest:0,environmentTarget:null,metrics:{frames:0,start:performance.now(),fps:0}};
+const clubAssetURL=new URL('./club/',import.meta.url).href;
+let clubAssetLabel=document.createElement('p');clubAssetLabel.id='club-asset-status';clubAssetLabel.style.cssText='font-size:11px;color:#b8cbb6;line-height:1.5';clubAssetLabel.textContent='Loading athlete and court details…';document.querySelector('[data-club-panel=locker]').appendChild(clubAssetLabel);
+const assetDebug=new URLSearchParams(location.search).has('assetDebug')?document.createElement('output'):null;
+if(assetDebug){assetDebug.id='asset-debug';assetDebug.style.cssText='position:fixed;right:8px;bottom:60px;z-index:100;background:#08231de8;color:white;padding:6px;font:11px monospace;pointer-events:none';document.body.appendChild(assetDebug);}
+function updateClubAssets(dt){
+  for(const state of importedClub.athletes){const model=state.model,show=model.assetIndex<0;model.clubAsset.visible=show;if(show)model.originalMeshes.forEach(m=>m.visible=false);if(show)importedClub.update(state,game.players[model.id],game.paused?0:dt,game.mode);}
+  if(importedClub.state==='ready'&&importedClub.environmentKey!==setup.court)loadClubEnvironment(setup.court);
+  if(assetDebug){const m=importedClub.metrics;m.frames++;const now=performance.now();if(now-m.start>2000){m.fps=Math.round(m.frames*1000/(now-m.start));m.frames=0;m.start=now;assetDebug.textContent=importedClub.state+' · '+m.fps+' fps · '+renderer.info.render.calls+' draws · '+Math.round(renderer.info.render.triangles/1000)+'k tris · wrist '+Math.round(Math.max(0,...importedClub.athletes.map(a=>a.handError))*1000)+'mm';}}
+}
+async function loadClubEnvironment(key){
+  importedClub.environmentKey=key;const request=++importedClub.environmentRequest;
+  // One prefiltered environment at a time, with the game's own unobstructed background.
+  try{const {RGBELoader}=await import('./vendor/loaders/RGBELoader.js'),name=key==='seaside'?'venice_sunset_1k.hdr':'daylight_sky_1k.hdr',texture=await new RGBELoader().loadAsync(clubAssetURL+name);if(request!==importedClub.environmentRequest){texture.dispose();return;}const pmrem=new THREE.PMREMGenerator(renderer),target=pmrem.fromEquirectangular(texture);texture.dispose();pmrem.dispose();scene.environment=target.texture;importedClub.environmentTarget?.dispose();importedClub.environmentTarget=target;
+    // Align the existing shadow-casting sun with the main lit side of each panorama.
+    sun.position.set(key==='seaside'?-25:-14,key==='seaside'?9:25,12);
+    for(const a of importedClub.athletes)a.skin.traverse(o=>{if(o.isMesh)o.material.envMapIntensity=key==='night'?.18:.5;});
+  }catch(e){console.warn('Environment fallback:',e.message);}
+}
+async function loadImportedClub(){
+ if(new URLSearchParams(location.search).get('assets')==='0'){importedClub.state='fallback';clubAssetLabel.textContent='Original lightweight artwork';return;}
+ try{
+  const [{GLTFLoader},{clone},adapter]=await Promise.all([import('./vendor/loaders/GLTFLoader.js'),import('./vendor/utils/SkeletonUtils.js'),import('./club/athlete-runtime.mjs')]),loader=new GLTFLoader(),textures=new THREE.TextureLoader();
+  const glb=name=>loader.loadAsync(clubAssetURL+name+'.glb'),tex=async(name,color=false)=>{const t=await textures.loadAsync(clubAssetURL+name);t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;};
+  const athlete=await glb('athlete');importedClub.update=adapter.updateAthlete;
+  for(const model of models)importedClub.athletes.push(adapter.createAthlete(THREE,clone,athlete.scene,athlete.animations,model));
+  clubAssetLabel.textContent='Athlete ready · court details loading';
+  const results=await Promise.allSettled([
+   (async()=>{const [ball,color,normal,roughness]=await Promise.all([glb('ball'),tex('ball-color.jpg',true),tex('ball-normal.jpg'),tex('ball-roughness.jpg')]);let source;ball.scene.traverse(o=>{if(o.isMesh&&!source)source=o;});if(!source)return;ballMesh.geometry=source.geometry;ballMat.map=color;ballMat.normalMap=normal;ballMat.normalScale.set(1,-1);ballMat.roughnessMap=roughness;ballMat.metalness=0;ballMat.color.set('#ffffff');ballMat.emissiveIntensity=.24;ballMat.needsUpdate=true;ballMesh.children.filter(m=>m!==halo).forEach(m=>m.visible=false);})(),
+   (async()=>{const [color,normal,arm]=await Promise.all([tex('grass-color.jpg',true),tex('grass-normal.jpg'),tex('grass-arm.jpg')]);for(const t of [color,normal,arm])t.wrapS=t.wrapT=THREE.RepeatWrapping;materials.outer.map=color;materials.outer.normalMap=normal;materials.outer.normalScale.set(.5,.5);materials.outer.roughnessMap=arm;materials.outer.aoMap=arm;materials.outer.aoMapIntensity=.5;materials.outer.metalnessMap=arm;materials.outer.metalness=0;materials.outer.needsUpdate=true;scene.traverse(m=>{if(m.isMesh&&m.material===materials.outer){const p=m.geometry.attributes.position,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[i*2]=p.getX(i)*.22;uv[i*2+1]=p.getZ(i)*.22;}m.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));m.geometry.setAttribute('uv1',new THREE.BufferAttribute(uv.slice(),2));}});})(),
+   (async()=>{const [bench,chair]=await Promise.all([glb('bench'),glb('chair')]);const group=new THREE.Group();scene.add(group);for(const side of [-1,1]){for(const z of [-3,3]){const p=bench.scene.clone(true);p.position.set(side*7.2,0,z);p.rotation.y=-side*Math.PI/2;group.add(p);}const p=chair.scene.clone(true);p.position.set(side*6.8,0,6);p.rotation.y=side*Math.PI/2;group.add(p);}group.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});})(),
+   (async()=>{const [straight,bend,dual,color,normal]=await Promise.all([glb('palm_straight'),glb('palm_bend'),glb('palm_dual'),tex('palm-color.png',true),tex('palm-normal.jpg')]);color.flipY=normal.flipY=true;const material=new THREE.MeshStandardMaterial({map:color,normalMap:normal,normalScale:new THREE.Vector2(.45,.45),alphaTest:.45,side:THREE.DoubleSide,roughness:.9,metalness:0});for(const court of ['club','seaside','night'])for(const [i,pos]of [[-8.5,-13],[8.5,-13],[-9,12],[9,12]].entries()){const p=[straight,bend,dual][i%3].scene.clone(true);p.position.set(pos[0],0,pos[1]);p.rotation.y=i*1.7;p.traverse(o=>{if(o.isMesh){o.material=material;o.castShadow=o.receiveShadow=true;}});environments[court].add(p);}})()
+  ]);
+  const failed=results.filter(r=>r.status==='rejected');for(const r of failed)console.warn('Court detail fallback:',r.reason);
+  importedClub.state='ready';clubAssetLabel.textContent=failed.length?'Athlete ready · some court details unavailable':'Athlete + detailed court ready · CC0 assets';loadClubEnvironment(setup.court);
+ }catch(e){importedClub.state='fallback';importedClub.error=e.message;clubAssetLabel.textContent='Using original artwork · reload to retry details';console.warn('Asset fallback:',e);}
+}
+// Start after the first interactive frame. Each asset is fetched locally and only once.
+setTimeout(loadImportedClub,250);
 
 let progressStorage;try{progressStorage=localStorage;}catch{}
 game.progress=null;
@@ -2244,6 +2285,34 @@ window.addEventListener('resize',refreshGameScreen);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)window.padelSuspend();});
 refreshGameScreen();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+// TV integration owns no physics: it assigns phone slots and adapts validated shot intentions.
+let motionTV=null,motionTVLink=null;
+const motionOpen=document.createElement('button');motionOpen.id='motion-open';motionOpen.className='secondary';motionOpen.textContent='PLAY WITH PHONES · TV';document.querySelector('[data-club-panel=club]').appendChild(motionOpen);
+const motionPanel=document.createElement('section');motionPanel.id='motion-room';motionPanel.hidden=true;motionPanel.innerHTML='<div class="motion-dialog"><button id="motion-close" class="secondary">Close phone room</button><h2>Phones become rackets.</h2><p>Keep the game on this screen. Scan on each phone, enable motion and calibrate.</p><label>Match <select id="motion-format"><option value="2">1 vs AI / 1 vs 1 · up to 2 phones</option><option value="4">Doubles · up to 4 phones</option></select></label><button class="primary" id="motion-create">Create room ↗</button><div id="motion-qr"></div><strong id="motion-code"></strong><a id="motion-controller-link" target="_blank" rel="noopener">Open phone controller</a><p id="motion-status" role="status"></p><div id="motion-players"></div><button class="primary" id="motion-start" hidden>Start / resume match</button><p>Hold phones securely. Use small, controlled swings.</p></div>';document.body.appendChild(motionPanel);
+const motionCSS=document.createElement('style');motionCSS.textContent='#motion-room[hidden]{display:none!important}#motion-room{position:fixed;inset:0;background:#091b17ee;z-index:90;overflow:auto;display:grid;place-items:center}.motion-dialog{width:min(620px,94vw);padding:24px;color:#eaf2de;background:#17352c;border:1px solid #6e8a6f;border-radius:16px}.motion-dialog h2{font-size:30px;margin:12px 0}.motion-dialog p{font-size:13px;line-height:1.5}.motion-dialog select{padding:9px;background:#24463b;color:white;border:1px solid #6e8a6f}.motion-dialog button{margin:12px 0}.motion-dialog a{display:block;color:#d9f557}.motion-dialog #motion-code{font:32px monospace;letter-spacing:5px;display:block}.motion-dialog #motion-qr{float:right;margin:16px}.motion-dialog svg{width:180px;height:180px;display:block}body.motion-tv #gesture-ui,body.motion-tv #joystick,body.motion-tv #input-guide{display:none!important}';document.head.appendChild(motionCSS);
+motionOpen.onclick=()=>{if(online?.active)online.leave();motionPanel.hidden=false;};
+function closeMotionRoom(){motionTVLink?.close();motionTVLink=null;motionTV=null;game.motionPlayers=null;game.cancelAllShots();document.body.classList.remove('motion-tv');motionPanel.hidden=true;$('motion-format').disabled=false;}
+$('motion-close').onclick=()=>{closeMotionRoom();menu();};
+$('motion-create').onclick=async()=>{try{
+ const [{HostLink,nonce},{MotionRoom,motionShot},qrModule]=await Promise.all([import('./motion/transport.mjs'),import('./motion/host.mjs'),import('./motion/qrcode.mjs')]);motionTVLink?.close();if(game.mode!=='menu')menu();
+ const code=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join(''),capacity=Number($('motion-format').value);
+ motionTV=new MotionRoom({capacity,id:nonce,send:(token,p)=>motionTVLink?.send(token,p),state:()=>({paused:game.paused,mode:game.mode,score:game.points.join(' : ')}),pause:value=>{game.paused=value;game.cancelAllShots();$('pause').style.display=value?'flex':'none';},shot:(id,s)=>motionShot(game,id,s),start:ids=>{setup.format=capacity===4?'doubles':'singles';setup.autoSwitch=false;game.motionPlayers=ids;game.networkMode='offline';game.networkRole='offline';startMatch();game.movementModes.fill('auto');selectCamera(2);document.body.classList.add('motion-tv');motionPanel.hidden=true;}});
+ motionTVLink=new HostLink(code,{status:s=>$('motion-status').textContent=s,join:token=>motionTV?.join(token),left:token=>motionTV?.left(token),data:(token,d)=>motionTV?.receive(token,d)});
+ const config=window.PADEL_MOTION||{},local=['localhost','127.0.0.1'].includes(location.hostname),url=new URL(config.controllerURL||(local?'https://henasayag.github.io/Padel-Club/public/controller.html':new URL('./controller.html',location.href).href));url.searchParams.set('room',code);if(config.relayURL&&config.relayURL!=='auto')url.searchParams.set('relay',config.relayURL);
+ const qr=qrModule.default(0,'M');qr.addData(url.href);qr.make();$('motion-qr').innerHTML=qr.createSvgTag(4,4);$('motion-code').textContent=code;$('motion-controller-link').href=url.href;$('motion-start').hidden=false;$('motion-format').disabled=true;
+ if(location.protocol!=='https:')$('motion-status').textContent='Controller opens on HTTPS. Publish this version before scanning from phones.';
+ }catch(e){$('motion-status').textContent='Unable to create room: '+e.message;}};
+$('motion-start').onclick=()=>{const p=[...motionTV.players.values()].find(p=>p.connected);if(p)motionTV.receive(p.token,{t:'start',epoch:p.epoch});};
+setInterval(()=>{if(!motionTV)return;motionTV.tick();$('motion-players').textContent=[...motionTV.players.values()].map(p=>'P'+(p.slot+1)+' · '+(!p.connected?'Disconnected':p.ready?'Ready':'Calibrating')+' · '+Math.round(p.rtt||0)+' ms RTT').join(' | ');},500);
+// Existing keyboard/touch remain active. Standard gamepads are an additional optional adapter.
+const padButtons=new Map();function readOptionalGamepads(){if(motionTV?.started||game.mode==='menu'||game.paused)return;for(const [i,pad]of Array.from(navigator.getGamepads?.()||[]).filter(Boolean).entries()){if(i>1)break;const id=i===0?game.controlled:2;if(!game.isHuman(id))continue;const input=game.controls[id].input,x=Math.abs(pad.axes[0]||0)>.15?pad.axes[0]:0,z=Math.abs(pad.axes[1]||0)>.15?pad.axes[1]:0;if(x||z){input.x=x;input.z=z;if(id===game.controlled){game.input.x=x;game.input.z=z;}}for(const [b,kind]of [[0,'drive'],[1,'lob']]){const key=pad.index+':'+b,on=pad.buttons[b]?.pressed===true,old=padButtons.get(key)||false;if(on&&!old)game.beginShot(id,kind);if(!on&&old)game.releaseShot(id,kind);padButtons.set(key,on);}}}
+
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&motionTV?.started){const p=[...motionTV.players.values()].find(p=>p.connected);if(p)motionTV.receive(p.token,{t:'pause',epoch:p.epoch});}});
+
+const motionBaseScore=updateScore;updateScore=function(){motionBaseScore();if(!game.motionPlayers)return;const teamLabel=t=>game.activePlayers.filter(id=>game.team(id)===t).map(id=>game.motionPlayers.includes(id)?'P'+(id+1):'AI').join(' + ');$('your-team-name').textContent=teamLabel(0);$('opponent-team-name').textContent=teamLabel(1);};
+const motionBaseMessage=showMessage;showMessage=function(title,detail,seconds){if(game.motionPlayers&&/serve/i.test(title)){title='P'+(game.serverPlayer+1)+' serving';detail='Swing your phone to serve · running is automatic';}motionBaseMessage(title,detail,seconds);};
+motionCSS.textContent+='body.motion-tv .controls-strip,body.motion-tv #status-pill{display:none!important}';
 
 window.__padel={online,touch,game,renderer,scene,camera,start:startMatch,pause,resetTrail};
 </script>

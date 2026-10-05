@@ -6,3 +6,5 @@ padel.html
 .env*
 *.keystore
 *.apk
+
+.asset-work/

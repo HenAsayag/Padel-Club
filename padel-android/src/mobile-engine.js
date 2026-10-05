@@ -2,7 +2,7 @@
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   class MobileGame extends window.SimpleGame {
     constructor(event){super(event);this.networkMode='offline';this.networkRole='offline';this.remoteId=1;this.remoteInput={x:0,z:0,drive:false,lob:false};this.remoteInputAt=-100;this.localAction=0;this.localKind='drive';this.deviceInput={x:0,z:0,drive:false,lob:false};}
-    isHuman(id){return this.networkMode&&this.networkMode!=='offline'?id===0||id===this.remoteId:super.isHuman(id);}
+    isHuman(id){if(this.motionPlayers)return this.motionPlayers.includes(id);return this.networkMode&&this.networkMode!=='offline'?id===0||id===this.remoteId:super.isHuman(id);}
     button(id,kind,held=false){return super.button(id,kind,held);}
     keyboardAim(id=this.controlled){return super.keyboardAim(id);}
     tryHit(id){return super.tryHit(id);}

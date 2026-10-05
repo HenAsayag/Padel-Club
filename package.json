@@ -4,15 +4,23 @@
   "private": true,
   "description": "Landscape mobile padel with two-phone 1v1",
   "scripts": {
-    "build": "node padel-android/scripts/build-experience.cjs && node padel-android/scripts/build-assets.cjs && node scripts/export-web.cjs",
+    "build": "node scripts/build-club-assets.cjs && node padel-android/scripts/build-experience.cjs && node padel-android/scripts/build-assets.cjs && node scripts/export-web.cjs",
     "start": "node server.cjs",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "import:assets": "node scripts/import-club-assets.mjs",
+    "motion:server": "node motion-server.cjs"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "express": "4.21.2",
-    "peer": "1.0.2"
+    "peer": "1.0.2",
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.22.0"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.4",
+    "three": "^0.160.0"
   }
 }

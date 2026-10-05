@@ -3,3 +3,9 @@ const fs=require('fs'),path=require('path');const root=path.resolve(__dirname,'.
 // Keep older shared /public/ links working when Pages publishes public as its root.
 fs.mkdirSync(path.join(out,'public'),{recursive:true});
 fs.writeFileSync(path.join(out,'public','index.html'),'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Padel Club</title><meta http-equiv="refresh" content="0;url=../"><script>location.replace("../"+location.search+location.hash)</script><a href="../">Play Padel Club</a></html>');
+
+for(const directory of ['club','vendor','motion'])fs.cpSync(path.join(root,'padel-android/app/src/main/assets',directory),path.join(out,directory),{recursive:true});
+
+for(const file of ['controller.html','motion-config.js'])fs.copyFileSync(path.join(root,'padel-android/app/src/main/assets',file),path.join(out,file));
+
+fs.writeFileSync(path.join(out,'public','controller.html'),'<!doctype html><meta charset="utf-8"><title>Padel Controller</title><script>location.replace("../controller.html"+location.search+location.hash)</script><a href="../controller.html">Open controller</a>');

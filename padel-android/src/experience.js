@@ -75,7 +75,7 @@ function renderEyeView(view,id){
   const joints=[limb.arm,limb.forearm,limb.hand],rotations=joints.map(j=>j.quaternion.clone());
   try{
     poseEyeRacket(view,model,id);
-    model.root.traverse(node=>{if(!node.isMesh)return;let parent=node;while(parent&&parent!==limb.arm)parent=parent.parent;if(!parent){hidden.push([node,node.visible]);node.visible=false;}});
+    model.root.traverse(node=>{if(!node.isMesh)return;let parent=node;while(parent&&parent!==limb.arm)parent=parent.parent;if(!parent){hidden.push([node,node.visible]);node.visible=false;}else if(model.clubAsset?.visible){hidden.push([node,node.visible]);node.visible=true;}});
     renderer.render(scene,view);
   }finally{
     for(const [node,visible]of hidden)node.visible=visible;

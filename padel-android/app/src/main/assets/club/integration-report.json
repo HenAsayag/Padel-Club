@@ -1,0 +1,123 @@
+{
+  "source": "User-supplied Padel_3D_Assets.zip",
+  "clothingTriangles": [
+    7580,
+    2296,
+    964,
+    1468,
+    258
+  ],
+  "restPoseCorrectionDegrees": 17.070679256159096,
+  "palms": {
+    "palm_straight": {
+      "sourceBounds": [
+        105.91429901123047,
+        213.77529907226562,
+        104.44219970703125
+      ],
+      "scale": 0.030405757953367234,
+      "triangles": 940
+    },
+    "palm_bend": {
+      "sourceBounds": [
+        149.75799989700317,
+        179.91310119628906,
+        104.44220352172852
+      ],
+      "scale": 0.03612855293349849,
+      "triangles": 940
+    },
+    "palm_dual": {
+      "sourceBounds": [
+        121.1808967590332,
+        212.79640197753906,
+        115.72330474853516
+      ],
+      "scale": 0.03054562924746295,
+      "triangles": 1880
+    }
+  },
+  "ball": {
+    "sourceBounds": [
+      200.00000762939453,
+      200,
+      199.9999542236328
+    ],
+    "scale": 0.000325,
+    "triangles": 960
+  },
+  "files": [
+    {
+      "file": "athlete.glb",
+      "bytes": 1858864
+    },
+    {
+      "file": "ball-color.jpg",
+      "bytes": 100870
+    },
+    {
+      "file": "ball-normal.jpg",
+      "bytes": 126671
+    },
+    {
+      "file": "ball-roughness.jpg",
+      "bytes": 62014
+    },
+    {
+      "file": "ball.glb",
+      "bytes": 104712
+    },
+    {
+      "file": "bench.glb",
+      "bytes": 178432
+    },
+    {
+      "file": "chair.glb",
+      "bytes": 189564
+    },
+    {
+      "file": "daylight_sky_1k.hdr",
+      "bytes": 1435119
+    },
+    {
+      "file": "grass-arm.jpg",
+      "bytes": 63138
+    },
+    {
+      "file": "grass-color.jpg",
+      "bytes": 78285
+    },
+    {
+      "file": "grass-normal.jpg",
+      "bytes": 105787
+    },
+    {
+      "file": "palm-color.png",
+      "bytes": 2345228
+    },
+    {
+      "file": "palm-normal.jpg",
+      "bytes": 464277
+    },
+    {
+      "file": "palm_bend.glb",
+      "bytes": 102688
+    },
+    {
+      "file": "palm_dual.glb",
+      "bytes": 204212
+    },
+    {
+      "file": "palm_straight.glb",
+      "bytes": 102696
+    },
+    {
+      "file": "SOURCES_AND_LICENSES.md",
+      "bytes": 2860
+    },
+    {
+      "file": "venice_sunset_1k.hdr",
+      "bytes": 1440400
+    }
+  ]
+}
