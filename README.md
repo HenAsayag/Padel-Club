@@ -1,5 +1,7 @@
 # Padel Club
 
+**Play it:** https://henasayag.github.io/Padel-Club/
+
 Landscape 3D padel for phones and desktop. Automatic running + swipe shots (optional manual movement and buttons). Two phones play **1 vs 1**, each controlling an opposing player. Local same-computer co-op remains a separate desktop option.
 
 ## Play on the same Wi-Fi (no internet matchmaking)
